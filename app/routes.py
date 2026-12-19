@@ -18,7 +18,7 @@ class ScrapeResponse(BaseModel):
 
 
 @router.get("/scrape", response_model=ScrapeResponse)
-async def scrape_endpoint(url: str) -> dict[str, str]:
+def scrape_endpoint(url: str) -> dict:
     """Handles the scraping of data from a specified URL via an HTTP GET request.
 
     This asynchronous endpoint receives a URL as a query parameter, invokes the scraping function to retrieve data from that URL, and returns the data in a JSON format. If an error occurs during the scraping process, an error message is returned instead.

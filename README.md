@@ -1,105 +1,93 @@
-# Web Scraper API Visualization with FastAPI
+# 🕸️ Web Scraper API
 
-Este proyecto es una aplicación que realiza web scraping, desarrolla una API y visualiza los datos extraídos utilizando FastAPI, Selenium, y Seaborn.
+**API REST en FastAPI que extrae tablas HTML de cualquier página con Selenium (Chrome headless) y las devuelve como JSON validado con Pydantic.** Sirve para páginas que cargan sus datos con JavaScript, donde `requests` + BeautifulSoup no alcanza.
 
-## Características
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?logo=fastapi&logoColor=white)
+![Selenium](https://img.shields.io/badge/Selenium-headless%20Chrome-43B02A?logo=selenium&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-pytest%20%C2%B7%206%20passing-brightgreen)
 
-- **Web Scraping:** Extrae datos de un sitio web utilizando Selenium.
-- **API REST:** Implementa una API con FastAPI para exponer los datos scrapeados.
-- **Análisis de Datos:** Procesa y visualiza los datos utilizando Pandas y Seaborn.
-- **Contenerización:** Configurado para ejecutarse en un contenedor Docker.
+---
 
-## Requisitos
+## Cómo funciona
 
-1. **Python 3.11**
-2. **Chromedriver:** Para Selenium. Asegúrate de tenerlo en tu PATH.
-3. **Docker (opcional):** Para contenerizar la aplicación.
+```
+GET /scrape?url=...  ──►  FastAPI  ──►  Selenium (Chrome headless)  ──►  filas <tr>/<td>
+                                │
+                                └──►  JSON validado (Pydantic)  ◄──  limpieza y estructura
+```
 
-## Instalación
+1. El endpoint recibe la URL como parámetro.
+2. Selenium abre la página en Chrome sin ventana (ejecutando su JavaScript) y recorre cada `<tr>` de las tablas.
+3. Las filas de encabezado (sin `<td>`) se descartan, y el navegador se cierra siempre, incluso si la carga falla.
+4. Las filas de dos columnas se convierten en pares `{key, value}` y la respuesta se valida con un modelo de Pydantic.
+5. Los errores del scraper devuelven un `500` con el detalle; si falta la URL, un `422`.
 
-1. **Clonar el repositorio:**
-   ```bash
-   git clone https://github.com/FerretoDev/web-scraper-api-visualization.git
-   cd web-scraper-api-visualization
-   ```
+### Ejemplo
 
-2. **Configurar el entorno virtual:**
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate  # En Windows usa .venv\Scripts\activate
-   ```
+```bash
+curl "http://localhost:8000/scrape?url=https://ejemplo.com/tabla"
+```
 
-3. **Instalar las dependencias:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+```json
+{
+  "data": [
+    { "key": "Marca", "value": "Tesla" },
+    { "key": "Modelo", "value": "Model 3" }
+  ]
+}
+```
 
-4. **Configurar Chromedriver:**
-   - Descarga Chromedriver desde su sitio oficial y asegúrate de que esté en el PATH.
+La documentación interactiva (Swagger) queda en `http://localhost:8000/docs`.
 
-## Uso
+## Ejecutar
 
-1. **Ejecutar la API localmente:**
-   ```bash
-   fastapi dev app/main.py
-   ```
+### Con Docker (recomendado)
 
-2. **Acceder a los endpoints:**
-   - **GET /**: Página de bienvenida.
-   - **GET /scrape**: Ejecuta el scraping y devuelve los datos extraídos.
+La imagen ya trae Chromium y chromedriver:
 
-## Contenerización (opcional)
+```bash
+docker build -t web-scraper-api .
+docker run -p 8000:8000 web-scraper-api
+```
 
-Si prefieres ejecutar la aplicación en un contenedor Docker:
+### Local
 
-1. **Construir la imagen Docker:**
-   ```bash
-   docker build -t web-scraper-api .
-   ```
+Requiere Python 3.11+ y Google Chrome. Selenium descarga el driver correcto automáticamente.
 
-2. **Ejecutar el contenedor:**
-   ```bash
-   docker run -d -p 8000:8000 web-scraper-api
-   ```
-
-3. **Acceder a la aplicación:**
-   - Visita `http://localhost:8000` para acceder a la API.
-
-## Estructura del Proyecto
-
-```plaintext
-web-scraper-api-visualization/
-│
-├── app/                        # Código de la aplicación
-│   ├── main.py                 # Archivo principal de FastAPI
-│   ├── routes.py               # Rutas y endpoints de la API
-│   ├── scraping/               # Lógica de scraping y limpieza de datos
-│   ├── api/                    # Controladores de la API
-│   └── utils/                  # Configuraciones y utilidades
-│
-├── data/                       # Almacena los datos extraídos y procesados
-│
-├── docs/                       # Documentación adicional
-│   ├── README.md               # Explicación general del proyecto (este archivo)
-│   └── tutorial.md             # Tutorial detallado
-│
-├── tests/                      # Pruebas automatizadas
-│
-├── notebooks/                  # Notebooks para análisis exploratorio
-│
-├── requirements.txt            # Dependencias del proyecto
-├── Dockerfile                  # Configuración de Docker
-└── .gitignore                  # Archivos ignorados en Git
+```bash
+git clone https://github.com/FerretoDev/web_scraper_api_visualization.git
+cd web_scraper_api_visualization
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+fastapi dev app/main.py
 ```
 
 ## Pruebas
-
-Para ejecutar las pruebas unitarias:
 
 ```bash
 pytest
 ```
 
-## Reflexión
+Las pruebas simulan el navegador con `unittest.mock`, así que corren sin Chrome ni internet. Cubren la extracción de filas, que el navegador se cierre ante errores, la validación de la URL y el manejo de errores del endpoint.
 
-Este proyecto permitió integrar diversas técnicas, desde la automatización del scraping hasta la creación de visualizaciones de datos. A lo largo del desarrollo, fue esencial asegurar la estabilidad del scraping, la eficiencia en el procesamiento de datos, y la creación de una API robusta.
+## Estructura
+
+```
+app/
+├── main.py               # app FastAPI y ruta raíz
+├── routes.py             # GET /scrape + modelos Pydantic de respuesta
+├── scraping/
+│   ├── scraper.py        # Selenium headless: extrae filas de tablas
+│   └── data_cleaner.py   # utilidades de limpieza con pandas
+└── utils/config.py
+tests/                    # pruebas de API y scraper con mocks
+Dockerfile                # imagen con Chromium + chromedriver
+docs/                     # tutorial y enunciado del proyecto
+```
+
+## Autor
+
+**Marcos Ferreto Estrada**, estudiante de Modelación Matemática en la Universidad de Costa Rica.
+[ferreto.dev](https://ferreto.dev) · [GitHub](https://github.com/FerretoDev)

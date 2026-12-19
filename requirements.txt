@@ -1,6 +1,5 @@
-fastapi[all]
+fastapi[standard]
 selenium
 pandas
-seaborn
-beautifulsoup4
 pytest
+httpx

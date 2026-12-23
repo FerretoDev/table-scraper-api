@@ -48,8 +48,8 @@ La documentación interactiva (Swagger) queda en `http://localhost:8000/docs`.
 La imagen ya trae Chromium y chromedriver:
 
 ```bash
-docker build -t web-scraper-api .
-docker run -p 8000:8000 web-scraper-api
+docker build -t table-scraper-api .
+docker run -p 8000:8000 table-scraper-api
 ```
 
 ### Local
@@ -57,8 +57,8 @@ docker run -p 8000:8000 web-scraper-api
 Requiere Python 3.11+ y Google Chrome. Selenium descarga el driver correcto automáticamente.
 
 ```bash
-git clone https://github.com/FerretoDev/web_scraper_api_visualization.git
-cd web_scraper_api_visualization
+git clone https://github.com/FerretoDev/table-scraper-api.git
+cd table-scraper-api
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 fastapi dev app/main.py
